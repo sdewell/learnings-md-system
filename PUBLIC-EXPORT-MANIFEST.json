@@ -42,7 +42,7 @@
     },
     "bin/learn": {
       "mode": "0755",
-      "sha256": "7732d2d7e45b802136a230e3039c79f558e055f6b7632ad51becdef601ab26e6"
+      "sha256": "f0f8ccb5b448faa10d6c7c225a8f104c2cc4f65e3a8176e4af8d59c21b861ccc"
     },
     "bin/learnings-index.sh": {
       "mode": "0755",
@@ -70,7 +70,7 @@
     },
     "docs/ARTIFACTS.md": {
       "mode": "0644",
-      "sha256": "7f7362f2469f4c6d0d61cb563afb5fd27a1f5e6e78bfdef9f1602cf9544026a7"
+      "sha256": "eb1a52886daf41f15fe7bc19260c736ba1b3071b2b43614479b9ae3cbc4b0e43"
     },
     "hooks/commit-learnings.sh": {
       "mode": "0644",
@@ -94,7 +94,7 @@
     },
     "plugins/learnings-md-system-codex/.codex-plugin/plugin.json": {
       "mode": "0644",
-      "sha256": "2fe40d3899bebd3ef5d48affa12cdac5af67e24c72189be39e34ba41e7f88e5c"
+      "sha256": "ffd352f71a842330ae17e2e8bfa7698e1f286c2d8592194932129e596059f3ae"
     },
     "plugins/learnings-md-system-codex/.gitignore": {
       "mode": "0644",
@@ -110,7 +110,7 @@
     },
     "plugins/learnings-md-system-codex/pyproject.toml": {
       "mode": "0644",
-      "sha256": "5ceaf98d3a4cc3801b15f8a9cb03f2144ef17462dff962cbd923eff3319e955e"
+      "sha256": "3de7880804d61b675fe45fe96287752339e47a09d43184640663e68aa617bdbb"
     },
     "plugins/learnings-md-system-codex/scripts/codex-learnings-hook.py": {
       "mode": "0755",
@@ -122,7 +122,7 @@
     },
     "plugins/learnings-md-system-codex/skills/search-learnings/SKILL.md": {
       "mode": "0644",
-      "sha256": "0b6cd3946e4fe66543b3eb700e52a91b112eb6a749b6bc18a83de062a5614695"
+      "sha256": "8f7dfaa0671a5f6487a2fc637c353972eb1368c63410d3f265a7a5be5dfb20b1"
     },
     "plugins/learnings-md-system-codex/skills/search-learnings/agents/openai.yaml": {
       "mode": "0644",
@@ -130,7 +130,7 @@
     },
     "plugins/learnings-md-system-codex/uv.lock": {
       "mode": "0644",
-      "sha256": "0d572c49b39f7284acb6a98550db7171fa940dc68501d953edb7e63951db3e5f"
+      "sha256": "884ee152713fde6428e56ec45ae5be717bc96bc3cccd7772b0b2d6a5e65dadd5"
     },
     "release/VERSION": {
       "mode": "0644",
@@ -146,7 +146,7 @@
     },
     "skills/search-learnings/SKILL.md": {
       "mode": "0644",
-      "sha256": "179289c6abd8af921a621bddceb9fcab45fbf9c9d8dd38a19840c3c517ae63be"
+      "sha256": "6dc79a0ac8e6a11fb9d712c7047adfc9021cac7b002c670c3dfc7899a1f06bc2"
     },
     "templates/LEARNINGS.md": {
       "mode": "0644",
@@ -154,5 +154,5 @@
     }
   },
   "schema_version": 1,
-  "source_commit": "923869157f5a39e8cd26e7daf3f4be40fa693d59"
+  "source_commit": "2e2eaaf05ebfdaa775db5aab9f11938dad438ca4"
 }
