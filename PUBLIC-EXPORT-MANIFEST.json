@@ -38,15 +38,15 @@
     },
     "bin/deploy.sh": {
       "mode": "0755",
-      "sha256": "3e97d96123e00d08c44d17fc621cfec9bc26839a361e03914a305ee856f4e9b5"
+      "sha256": "df99e6ba4aa14734ca2e42466f87f16a5ea2bd5250101866bd1cbbe0d8801b75"
     },
     "bin/learn": {
       "mode": "0755",
-      "sha256": "bca0925c18c0067aa5cb8171fa553059f20c218844f6dc33c0c2c440a5330835"
+      "sha256": "7732d2d7e45b802136a230e3039c79f558e055f6b7632ad51becdef601ab26e6"
     },
     "bin/learnings-index.sh": {
       "mode": "0755",
-      "sha256": "a163726c7da214ae3cb4e4a88f56744964d86084c4c52611488283ae40b96555"
+      "sha256": "86868007e0646d3a09eb24c0d0b9d60abf6a2067bb2106631539549084c0bd4d"
     },
     "bin/learnings-register.sh": {
       "mode": "0755",
@@ -58,11 +58,11 @@
     },
     "bin/learnings-state.sh": {
       "mode": "0644",
-      "sha256": "ea2ae5c002f1623b9da5551707d4fb2989ba56fe4708bb9244db88b3b568f043"
+      "sha256": "dd43591aa7dab00f36761f6336ac5fef2909acc221337f0b5f8d1265f51ee4c1"
     },
     "bin/learnings-write.sh": {
       "mode": "0755",
-      "sha256": "e4f369c98b68ba0707e3f4b0d2e86f30c6cd094b83477f4d53edee14ef694178"
+      "sha256": "2ab5a21af1258be2519ef550f2f6ab5f741a319baa5857a058633e7a6d230389"
     },
     "bin/preflight-gate-classes.json": {
       "mode": "0644",
@@ -74,11 +74,11 @@
     },
     "hooks/commit-learnings.sh": {
       "mode": "0644",
-      "sha256": "4f9ec7b2df2cd438e21a6bf94d1690825457e576351afaa33eb698ad5065ccb2"
+      "sha256": "895a06a11644c902b90e2073561c951b19aa4afb39b4f7b968f3a9e5a21cd684"
     },
     "hooks/learning-on-failure.py": {
       "mode": "0755",
-      "sha256": "0879720d724849424384b812424cb1498bd1125200a237112beefb13acbd7c12"
+      "sha256": "75f2e6831b1d2e007cc903b45ef6368da10dde303e42f6a57c8b806f6681ef28"
     },
     "hooks/learning-on-start.py": {
       "mode": "0644",
@@ -94,7 +94,7 @@
     },
     "plugins/learnings-md-system-codex/.codex-plugin/plugin.json": {
       "mode": "0644",
-      "sha256": "f042193d2af3c9321f07aa4b572b0bb94a0d5e879cf52892eb90940059beb5a2"
+      "sha256": "2fe40d3899bebd3ef5d48affa12cdac5af67e24c72189be39e34ba41e7f88e5c"
     },
     "plugins/learnings-md-system-codex/.gitignore": {
       "mode": "0644",
@@ -110,7 +110,7 @@
     },
     "plugins/learnings-md-system-codex/pyproject.toml": {
       "mode": "0644",
-      "sha256": "65d03930b9a92384cc67f97694acf520477ef8995c9b9d3e44be48643a0df2d1"
+      "sha256": "5ceaf98d3a4cc3801b15f8a9cb03f2144ef17462dff962cbd923eff3319e955e"
     },
     "plugins/learnings-md-system-codex/scripts/codex-learnings-hook.py": {
       "mode": "0755",
@@ -122,7 +122,7 @@
     },
     "plugins/learnings-md-system-codex/skills/search-learnings/SKILL.md": {
       "mode": "0644",
-      "sha256": "97440a3add609f516961996c5b56a57a942aa45c985a445817d4508ede491513"
+      "sha256": "0b6cd3946e4fe66543b3eb700e52a91b112eb6a749b6bc18a83de062a5614695"
     },
     "plugins/learnings-md-system-codex/skills/search-learnings/agents/openai.yaml": {
       "mode": "0644",
@@ -130,7 +130,7 @@
     },
     "plugins/learnings-md-system-codex/uv.lock": {
       "mode": "0644",
-      "sha256": "415f7c65a57a1f5f67e6b4199096ca06023c9682f97800302616561814380f93"
+      "sha256": "0d572c49b39f7284acb6a98550db7171fa940dc68501d953edb7e63951db3e5f"
     },
     "release/VERSION": {
       "mode": "0644",
@@ -142,11 +142,11 @@
     },
     "skills/route-learning/SKILL.md": {
       "mode": "0644",
-      "sha256": "97a14bd9d6a350d3fb373d31e79a0427f0191714cf4bda187197786a69b671b5"
+      "sha256": "ffb1ba06b68f86be087651cfc21ad6a2e660e45b7859ea6e79d864ef0ff726e4"
     },
     "skills/search-learnings/SKILL.md": {
       "mode": "0644",
-      "sha256": "ab5d2d5666dea548738a7cc9686cc7f2a2b852777993c02669b6ae24bfe1c9f2"
+      "sha256": "179289c6abd8af921a621bddceb9fcab45fbf9c9d8dd38a19840c3c517ae63be"
     },
     "templates/LEARNINGS.md": {
       "mode": "0644",
@@ -154,5 +154,5 @@
     }
   },
   "schema_version": 1,
-  "source_commit": "2fc77dc757ff95ddbbeb1bb2136ad647a09e3fe0"
+  "source_commit": "923869157f5a39e8cd26e7daf3f4be40fa693d59"
 }

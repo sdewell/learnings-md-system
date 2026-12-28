@@ -32,8 +32,11 @@ from pathlib import Path
 
 NO_HIT_MESSAGE = (
     'After you fix it: learn add <topic> "<section>" "<root cause + what '
-    'works>" — one line to the archive, nothing more on first contact. Skip '
-    "if this was a probe or an expected non-zero exit."
+    'works>" — one line to the archive, nothing more on first contact. Copy '
+    "the distinctive words of the error message into the entry as printed "
+    "(for a Python traceback, from the final exception line), with no secret "
+    "or token: a repeat can be recognized only by that wording. Skip if this "
+    "was a probe or an expected non-zero exit."
 )
 
 # Second contact: the archive line exists and the mistake happened again.

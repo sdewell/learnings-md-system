@@ -119,7 +119,7 @@ def parse_topic_slug(filename: str) -> tuple[str, str | None]:
     """Split a subfile name into (parent_slug, child_slug).
 
     A `--` (double hyphen) delimits a nested sub-subfile:
-    `LEARNINGS-{parent}--{child}.md` (Phase 6 #4). Single hyphens are part of a
+    `LEARNINGS-{parent}--{child}.md`. Single hyphens are part of a
     slug (topics like `gotchas-and-edge-cases`), so only `--` starts a child.
     No `--` → top-level topic (child_slug is None)."""
     m = SLUG_RE.match(filename)

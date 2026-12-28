@@ -11,8 +11,9 @@ Codex. Do not create a second Codex-only corpus or depend on `learn` being on
 
 ## Search
 
-Choose one or two specific terms, then invoke the shared CLI by its absolute,
-cross-agent installation path. Give uv a temporary cache because Codex's
+Choose a few specific terms. A line matches when it holds every word of the
+query, in any order; files with the exact phrase rank first. Invoke the shared CLI by its absolute, cross-agent
+installation path. Give uv a temporary cache because Codex's
 sandbox may not allow writes to uv's default cache under `~/.cache`:
 
 ```bash
@@ -28,8 +29,9 @@ Examples:
 Use `UV_CACHE_DIR="${TMPDIR:-/tmp}/learnings-md-system-uv-cache" "${LEARNINGS_CORE_HOME:-$HOME/.local/share/learnings-md-system}/bin/learn" status`
 first when the available topics are unclear.
 Treat matches as project prior art: apply relevant guidance, but verify it
-against the current code and tests. A `No matches` result means only that the
-corpus has no recorded match.
+against the current code and tests. A `No matches` result means only that no
+line in the files searched holds every word of the query. Retry with fewer or different words
+before concluding that the lesson is absent.
 
 Before declaring a gotcha-prone fix complete, search once for prior failed-fix
 notes in the same area.
@@ -48,7 +50,10 @@ UV_CACHE_DIR="${TMPDIR:-/tmp}/learnings-md-system-uv-cache" "${LEARNINGS_CORE_HO
 ```
 
 Use one of the project's canonical section headers and state the observed
-problem plus the proven fix. Let the CLI choose the destination and coordinate
+problem plus the proven fix. When the lesson comes from a failed command, copy
+the distinctive words of the error message as printed (for a Python traceback,
+from the final exception line), with no secret or token: Claude's failure hook
+reads the same corpus and can recognize a repeat only by that wording. Let the CLI choose the destination and coordinate
 concurrent writers; do not append directly when the CLI is available.
 
 If the neutral `learn` CLI is missing, report that the shared LEARNINGS

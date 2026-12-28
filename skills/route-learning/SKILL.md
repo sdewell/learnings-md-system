@@ -43,7 +43,10 @@ asks for it.
 ## Second contact, not first
 
 First contact: fix it, then one archive line with
-`learn add <topic> "<section>" "<root cause + what works>"`. Stop there.
+`learn add <topic> "<section>" "<root cause + what works>"`. Copy the
+distinctive words of the error message into the entry as printed (for a
+Python traceback, from the final exception line), with no secret or token.
+The failure hook can recognize a repeat only by that wording. Stop there.
 
 Second contact is the failure hook printing `Recorded before: … [id]`, or a
 `learn search` hit that saved you. That is when this skill runs. Say in one
