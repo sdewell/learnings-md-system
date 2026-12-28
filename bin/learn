@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import fcntl
+import hashlib
 import importlib.machinery
 import importlib.util
 import json
@@ -557,6 +558,25 @@ def _search_text(body: str, query: str) -> list[tuple[int, str]]:
     ]
 
 
+_TOPIC_FALLBACK_FILES = 5
+_TOPIC_FALLBACK_LINES = 3
+_TOPIC_FALLBACK_LINE_CHARS = 240
+
+
+def _closest_lines(body: str, query: str) -> list[tuple[int, int, str]]:
+    """The lines nearest to a multi-word query, as (words held, line number,
+    line), best first; empty unless the whole text holds every word."""
+    words = set(query.lower().split())
+    lowered = body.lower()
+    if len(words) < 2 or not all(word in lowered for word in words):
+        return []
+    scored = [
+        (sum(word in line.lower() for word in words), number, line)
+        for number, line in enumerate(body.split("\n"), start=1)
+    ]
+    return sorted((item for item in scored if item[0]), key=lambda item: (-item[0], item[1]))[:_TOPIC_FALLBACK_LINES]
+
+
 def _relocate_initial_hits(
     original_hits: list[tuple[int, str]], post_bump: str
 ) -> list[tuple[int, str]]:
@@ -963,6 +983,41 @@ def cmd_search(args: argparse.Namespace) -> int:
             results.append((path, path.name, hits, False))
 
     if not results:
+        # No line holds every word. List the files that do, with their closest
+        # lines. This is a looser match, so it bumps no ref-count. A project
+        # index is skipped: its topic summaries hold most words and answer
+        # nothing.
+        local = [(snapshot.name, snapshot.text) for snapshot in project_snapshots]
+        local += [(path.name, _safe_read_text(path) or "") for path in legacy_project_files]
+        local_names = {name for name, _body in local}
+        texts = [
+            (name, "  [project]", body)
+            for name, body in local
+            if name != "LEARNINGS.md" or not STATE._selected_corpus_is_index(body, local_names)
+        ]
+        texts += [
+            (
+                path.parent.name if path.name == "portable.md" else path.name,
+                "  [global]",
+                _safe_read_text(path, max_bytes=_POOL_MAX_BYTES) or "",
+            )
+            for path in pool_files
+        ]
+        near = [(name, tag, lines) for name, tag, body in texts if (lines := _closest_lines(body, args.query))]
+        if near:
+            near.sort(key=lambda item: (-item[2][0][0], item[0]))
+            print(f"No single line holds every word of {args.query!r}. These files do; closest lines:")
+            total = len(set(args.query.lower().split()))
+            for name, tag, lines in near[:_TOPIC_FALLBACK_FILES]:
+                scope_tag = tag if scope == "all" else ""
+                print(f"{name} (closest line: {lines[0][0]} of {total} words){scope_tag}")
+                for _held, number, line in lines:
+                    shown = line if len(line) <= _TOPIC_FALLBACK_LINE_CHARS else line[:_TOPIC_FALLBACK_LINE_CHARS] + "…"
+                    print(f"  L{number}: {shown}")
+                print()
+            if len(near) > _TOPIC_FALLBACK_FILES:
+                print(f"{len(near) - _TOPIC_FALLBACK_FILES} more file(s) not shown; add a word to narrow the search.")
+            return 1 if partial else 0
         qualifier = " in available scope" if partial else ""
         print(f"No matches for {args.query!r}{qualifier}.")
         return 1 if partial else 0
@@ -1208,19 +1263,67 @@ def _project_marker_dir(cwd: Path) -> Path:
     return Path.home() / ".claude" / "projects" / sanitized
 
 
+def _pending_searches_path() -> Path:
+    """Counts a sandbox kept out of `~/.claude/projects`, one project
+    directory name per line. Codex's sandbox allows `/tmp`; TMPDIR is not used
+    because the process that adds the counts may have another value. The HOME
+    digest keeps an isolated HOME (a test run) from claiming real counts."""
+    digest = hashlib.sha256(str(Path.home()).encode()).hexdigest()[:16]
+    return Path("/tmp") / f"learnings-md-system-searches-{digest}.log"
+
+
+def _read_pending_searches(path: Path) -> dict[str, int]:
+    try:
+        names = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return {}
+    counts: dict[str, int] = {}
+    for name in names:
+        if re.fullmatch(r"[A-Za-z0-9-]+", name):
+            counts[name] = counts.get(name, 0) + 1
+    return counts
+
+
+def _append_pending_searches(path: Path, name: str, count: int) -> None:
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(f"{name}\n" * count)
+
+
 def _increment_search_count(cwd: Path) -> None:
-    """Count one `learn search` run against the project in `searches.json`,
-    beside `repeats.json`. The index file's ref-count used to stand in for
-    this number, but a search that matches only topic subfiles never
+    """Count one search. When the counter cannot be written, append the count
+    to the pending file; when it can, first-come claims that file by rename
+    and adds every project's waiting counts. A project that is still blocked
+    goes back to the pending file. Best effort: the OS may clear `/tmp`
+    first, and no error here can fail the search."""
+    marker_dir = _project_marker_dir(cwd)
+    pending = _pending_searches_path()
+    try:
+        if not _add_search_count(marker_dir, 1):
+            _append_pending_searches(pending, marker_dir.name, 1)
+            return
+        claimed = pending.with_name(f"{pending.name}.claimed.{os.getpid()}")
+        os.replace(pending, claimed)
+        for name, count in _read_pending_searches(claimed).items():
+            if not _add_search_count(marker_dir.parent / name, count):
+                _append_pending_searches(pending, name, count)
+        claimed.unlink()
+    except OSError:
+        pass
+
+
+def _add_search_count(marker_dir: Path, amount: int) -> bool:
+    """Add `learn search` runs to the project's `searches.json`; False when
+    the directory cannot be written. The file sits beside
+    `repeats.json`. The index file's ref-count used to stand in for this
+    number, but a search that matches only topic subfiles never
     touches the index, so `learn stats` under-reported (Codex found
     `searches: 0` after a successful topic search, 2026-10-22). Best
     effort: temp-file-then-rename (the temp is removed on failure, as
     `_increment_repeat` in the failure hook does), a malformed file — bad
-    bytes, bad JSON, or a non-integer where the count belongs — restarts at
-    1, and no error here can fail the search. `UnicodeDecodeError` and
+    bytes, bad JSON, or a non-integer where the count belongs — restarts
+    from zero, and no error here can fail the search. `UnicodeDecodeError` and
     `JSONDecodeError` are ValueErrors, not OSErrors; `bool` is an `int`
     subclass, so the shape check is `type(...) is int`."""
-    marker_dir = _project_marker_dir(cwd)
     path = marker_dir / _SEARCH_COUNT_FILE
     tmp = path.with_name(f"{path.name}.tmp.{os.getpid()}")
     try:
@@ -1230,14 +1333,16 @@ def _increment_search_count(cwd: Path) -> None:
         except (OSError, ValueError):
             data = {}
         current = data.get("searches") if isinstance(data, dict) else None
-        count = (current + 1) if type(current) is int and current >= 0 else 1
+        count = (current if type(current) is int and current >= 0 else 0) + amount
         tmp.write_text(json.dumps({"searches": count}), encoding="utf-8")
         os.replace(tmp, path)
+        return True
     except OSError:
         try:
             tmp.unlink()
         except OSError:
             pass
+        return False
 
 
 def _read_search_count(transcript_dir: Path | None) -> int:
@@ -2010,7 +2115,8 @@ def cmd_stats(args: argparse.Namespace) -> int:
 
     print(f"entries: {len(lines)}")
     print(f"entries last 14 days: {_stats_recent_count(lines, dt.datetime.now(dt.UTC))}")
-    print(f"searches: {_read_search_count(transcript_dir)}")
+    waiting = _read_pending_searches(_pending_searches_path()).get(_project_marker_dir(cwd).name, 0)
+    print(f"searches: {_read_search_count(transcript_dir) + waiting}")
     if repeats:
         top = sorted(repeats.items(), key=lambda kv: kv[1], reverse=True)[:_STATS_TOP_REPEATS]
         print("repeats: " + ", ".join(f"{entry_id} {count}" for entry_id, count in top))

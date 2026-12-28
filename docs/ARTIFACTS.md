@@ -69,7 +69,10 @@ record. **Back up the whole state directory**, not single parts of it.
 
 For Claude Code, `~/.claude/projects/<project dir>/` also holds:
 
-- `repeats.json` and `searches.json`, the counters `learn stats` reports;
+- `repeats.json` and `searches.json`, the counters `learn stats` reports.
+  When a sandbox blocks `searches.json`, the count waits in
+  `/tmp/learnings-md-system-searches-<16 hex digits>.log` until a search
+  that can write the counter adds it;
 - session markers, short-lived files that stop a hook from repeating
   itself within one session. `learn cleanup` removes stale ones; it is a
   dry run unless given `--apply --yes`.

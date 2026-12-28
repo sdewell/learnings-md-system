@@ -55,7 +55,7 @@ To see what topics exist before searching:
 
 ## Interpreting output
 
-Each file with matches shows: `<filename> (N matches)` followed by `L<line>: <matched line>`. Files are ranked best-match-first. A "No matches" line means no line in the files searched holds every word of the query. It does not prove the lesson is absent: retry with fewer or different words before concluding that. Then proceed with normal caution; consider adding a learning *after* the work if you discover something new.
+Each file with matches shows: `<filename> (N matches)` followed by `L<line>: <matched line>`. Files are ranked best-match-first. When no single line holds every word, the output says so and lists topic files that do, with their closest lines. Those are weaker leads: check the "N of M words" figure and read the entry before using it. A "No matches" line means no topic file searched holds every word of the query. It does not prove the lesson is absent: retry with fewer or different words before concluding that. Then proceed with normal caution; consider adding a learning *after* the work if you discover something new.
 
 ## Adding new learnings
 

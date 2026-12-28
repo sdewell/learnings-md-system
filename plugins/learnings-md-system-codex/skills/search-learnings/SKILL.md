@@ -29,8 +29,11 @@ Examples:
 Use `UV_CACHE_DIR="${TMPDIR:-/tmp}/learnings-md-system-uv-cache" "${LEARNINGS_CORE_HOME:-$HOME/.local/share/learnings-md-system}/bin/learn" status`
 first when the available topics are unclear.
 Treat matches as project prior art: apply relevant guidance, but verify it
-against the current code and tests. A `No matches` result means only that no
-line in the files searched holds every word of the query. Retry with fewer or different words
+against the current code and tests. When no single line holds every
+word, the output says so and lists topic files that do, with their closest
+lines. Those are weaker leads: check the "N of M words" figure and read the
+entry before using it. A `No matches` result means only that no topic file
+searched holds every word of the query. Retry with fewer or different words
 before concluding that the lesson is absent.
 
 Before declaring a gotcha-prone fix complete, search once for prior failed-fix
