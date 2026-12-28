@@ -1226,8 +1226,8 @@ def _archive_record_attachments(project_dir: Path) -> tuple[str, ...]:
     ]
     if (project_dir / "diagnostics").is_dir():
         attachments.append("diagnostics")
-    # `maintenance/` (the headless scheduler's per-project report dir,
-    # self-regulation slice 1) can coexist with the `maintenance.json`
+    # `maintenance/` (the headless scheduler's per-project report dir)
+    # can coexist with the `maintenance.json`
     # authority record above — dedupe so a project carrying both doesn't
     # list the "maintenance" label twice.
     if (project_dir / "maintenance").is_dir() and "maintenance" not in attachments:
@@ -1577,7 +1577,7 @@ def _resolve_catalog_key_no_git(state_root: Path | str, resolved_path: Path) -> 
     return None
 
 
-# --- Part 7A: worker-failure diagnostics schema (decision 3) ----------------
+# --- Worker-failure diagnostics schema (decision 3) -------------------------
 
 WORKER_FAILURE_SCHEMA_VERSION = 1
 _WORKER_FAILURE_KEYS = frozenset(
@@ -1609,7 +1609,7 @@ def is_valid_worker_failure_record(record: object) -> bool:
     return isinstance(record.get("error"), str)
 
 
-# --- Part 7A: corpus baseline + drift (decisions 10-12) ---------------------
+# --- Corpus baseline + drift (decisions 10-12) ------------------------------
 #
 # `corpus_artifact_paths` is the SINGLE baseline/drift and fresh-authority
 # presence selection authority (decision 10). It matches top-level entries
@@ -1816,8 +1816,8 @@ def compute_corpus_drift(project_root: Path, key: str, head: str | None) -> dict
     corpus file, non-regular matching entry) — the caller maps those to
     rc 2 / rc 1."""
     root = Path(project_root).resolve()
-    # Lock FIRST, then read the baseline inside the same critical section
-    # (council review): `write_corpus_baseline` replaces the baseline while
+    # Lock FIRST, then read the baseline inside the same critical section:
+    # `write_corpus_baseline` replaces the baseline while
     # holding this lock, so a read taken before acquiring it can pair a
     # stale baseline with post-write live hashes — a false drift report.
     lock_fd = _acquire_structural_lock_blocking(root)
@@ -2343,7 +2343,7 @@ def _validate_rules_ledger(data: dict) -> None:
                 f"rules ledger entry {key!r}: 'recurrence_at_decision' must be int"
             )
         if is_candidate and rec != 0:
-            # Co-review F4: consistency, not impact -- every admission path
+            # Consistency, not impact -- every admission path
             # already writes exactly 0 (decision 11), and a corrupt value
             # here is inert in practice (promote_slug overwrites it from the
             # pool at promotion). But the candidate shape already rejects
@@ -2357,7 +2357,7 @@ def _validate_rules_ledger(data: dict) -> None:
 
         provenance = entry.get("provenance")
         if is_candidate and provenance is None:
-            # Co-review F3: decision 11 and the branch's provenance-complete
+            # Decision 11 and the branch's provenance-complete
             # contract require it -- `source` was already mandatory for
             # candidates; `provenance` must be too.
             raise ValueError(f"rules ledger entry {key!r}: candidate requires 'provenance'")
@@ -2461,7 +2461,7 @@ def _validate_rules_ledger(data: dict) -> None:
         # while an overwrite's intent is staged on a `pending-file` record.
         replaces_line = entry.get("replaces_line")
         if replaces_line is not None and (not isinstance(replaces_line, str) or not replaces_line):
-            # Co-review F5: an empty string passed `isinstance(..., str)`
+            # An empty string passed `isinstance(..., str)`
             # while `learnings-rules.sh::_settle_replaces_line`'s own gate
             # treats it as a hand-corrupted record and silently drops the
             # intent -- a fail-loud validator must not admit a state the
@@ -2585,8 +2585,8 @@ def _validate_owned_bytes(rel: str, kind: str, raw: bytes) -> str | None:
                 if not is_valid_worker_failure_record(record):
                     raise ValueError("diagnostics record fails schema validation")
             if name != "global.jsonl":
-                # Exactly one uniform non-null project_path (council review,
-                # fix round 2): an EMPTY or whitespace-only file used to slip
+                # Exactly one uniform non-null project_path: an EMPTY or
+                # whitespace-only file used to slip
                 # through the >1 check with zero paths, skip the slug check,
                 # and mint a spurious legacy-orphan project in pass 2.
                 project_paths = {record["project_path"] for record in lines}
@@ -2605,8 +2605,8 @@ def _validate_owned_bytes(rel: str, kind: str, raw: bytes) -> str | None:
                     raise ValueError(
                         f"diagnostics project_path {only_path!r} is not absolute"
                     )
-                # Slug correspondence, same rule as reconcile/ above (council
-                # review): a misnamed file would otherwise pass validation,
+                # Slug correspondence, same rule as reconcile/ above: a
+                # misnamed file would otherwise pass validation,
                 # fail the pass-2 slug lookup, and silently mint a spurious
                 # legacy-orphan project instead of blocking loudly.
                 try:
@@ -2864,7 +2864,7 @@ def plan_import(legacy_root: Path | str, *, prefer_portable=()) -> ImportPlan:
                 group.raw_roots.add(project_path)
 
     # --- state-only projects, diagnostics: a project can hold a diagnostics
-    # log alone (decision 9, council round 2) — without this harvest, such a
+    # log alone — without this harvest, such a
     # project would produce an unmapped legacy-orphan instead of joining its
     # real identity. global.jsonl is excluded: it names no single project.
     for rel, meta in sorted(entries.items()):
@@ -10418,7 +10418,7 @@ def abandon_external_corpora(plan: AbandonExternalPlan | None = None) -> tuple[s
         activity.close()
 
 
-# --- Part 3C: legacy-worker census (co-validation decision 8) ---------------
+# --- Legacy-worker census (co-validation decision 8) ------------------------
 
 # Every learnings-*.sh entrypoint that writes corpus, pool, or movable state.
 # A superset of the plan's "11 writers" phrasing: blocking on a read-mostly
@@ -10695,7 +10695,7 @@ def scan_legacy_workers() -> tuple[WorkerProcess, ...]:
     return tuple(sorted(matches, key=lambda worker: worker.pid))
 
 
-# --- Part 3C decision 9: centralized activation lock-probe inventory --------
+# --- Decision 9: centralized activation lock-probe inventory ----------------
 
 # Every lock family that blocks activation. A held member means a live
 # worker; tests/test_neutral_state.py asserts this inventory against the

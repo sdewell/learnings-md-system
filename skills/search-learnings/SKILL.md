@@ -41,7 +41,7 @@ in this skill.
 "${LEARNINGS_CORE_HOME:-$HOME/.local/share/learnings-md-system}/bin/learn" search "<query>"
 ```
 
-Use one or two key words — search is case-insensitive and ranks files by match count. Examples:
+Use a few key words. Search is case-insensitive. A line matches when it holds every word of the query, in any order; files with the exact phrase rank first, then files with more matching lines. Examples:
 
 - `"${LEARNINGS_CORE_HOME:-$HOME/.local/share/learnings-md-system}/bin/learn" search fcntl` — locking patterns
 - `"${LEARNINGS_CORE_HOME:-$HOME/.local/share/learnings-md-system}/bin/learn" search "session marker"` — marker-file patterns
@@ -55,7 +55,7 @@ To see what topics exist before searching:
 
 ## Interpreting output
 
-Each file with matches shows: `<filename> (N matches)` followed by `L<line>: <matched line>`. Files are ranked best-match-first. A "No matches" line means the search term isn't documented — proceed with normal caution; consider adding a learning *after* the work if you discover something new.
+Each file with matches shows: `<filename> (N matches)` followed by `L<line>: <matched line>`. Files are ranked best-match-first. A "No matches" line means no line in the files searched holds every word of the query. It does not prove the lesson is absent: retry with fewer or different words before concluding that. Then proceed with normal caution; consider adding a learning *after* the work if you discover something new.
 
 ## Adding new learnings
 
@@ -64,6 +64,8 @@ If you discover something worth capturing during the work, use:
 ```bash
 "${LEARNINGS_CORE_HOME:-$HOME/.local/share/learnings-md-system}/bin/learn" add <topic-slug> "<section header>" "<entry text>"
 ```
+
+When the lesson comes from a failed command, copy the distinctive words of the error message into the entry text as printed (for a Python traceback, from the final exception line), with no secret or token. The failure hook can recognize a repeat only by that wording.
 
 The CLI appends to an existing matching topic subfile. For an unknown topic, it creates a new subfile in INDEX mode and appends to `LEARNINGS.md` in monolith mode. Writes use the checked corpus write session and its locks, so concurrent sessions in the same project cannot interleave their writes.
 

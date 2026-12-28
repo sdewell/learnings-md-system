@@ -169,7 +169,7 @@ if [[ "${DEPLOY_REQUIRE_CLEAN:-}" == "1" ]]; then
   fi
 fi
 
-# --- Preflight checks (Codex iteration-3 finding) ----------------------
+# --- Preflight checks --------------------------------------------------
 # All preflight must run BEFORE any file is copied — otherwise a failure
 # here leaves the user in a partially-upgraded state (new hooks expect a
 # CLI/skill the deploy never installed).

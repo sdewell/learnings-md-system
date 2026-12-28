@@ -145,7 +145,7 @@ ENTRY_ID_TAG_RE = re.compile(
 )
 
 # The id tag's optional `@session <sid> <timestamp>` half, timestamp only —
-# used by the tiers stage (self-regulation slice 2a) to recover an entry's
+# used by the tiers stage to recover an entry's
 # write time. Anchored the same way as ENTRY_ID_TAG_RE (addressing, not
 # collection) so a quoted illustration line can't be read as a real entry.
 _ENTRY_TAG_SESSION_TS_RE = re.compile(
@@ -174,7 +174,7 @@ def entry_write_ts(line: str) -> float | None:
     timestamp into UTC epoch seconds. None when the tag carries no session
     timestamp (a pre-schema entry the id backfill stamped bare) or the
     timestamp does not parse as this writer's own format — either way the
-    tiers stage (self-regulation slice 2a) treats the write time as absent
+    tiers stage treats the write time as absent
     and mints a `first-seen` record rather than guessing."""
     m = _ENTRY_TAG_SESSION_TS_RE.search(line)
     if not m:
@@ -459,9 +459,9 @@ def _resolve_learnings_dir(
 
 # Slug must be a flat name component — no path separators, no dotdot,
 # no leading dot. Mirrors bin/learnings-consolidate.sh::_topic_to_path
-# and bin/learn-side validation. Codex round-23 [P2]: prior to F8, an
+# and bin/learn-side validation. Previously, an
 # unknown topic only ever produced LEARNINGS.md as the target, so a
-# crafted slug couldn't escape the project. With F8 auto-create, the
+# crafted slug couldn't escape the project. With auto-create, the
 # slug becomes part of the on-disk path that O_CREAT opens — so a
 # slug like "foo/../../outside" combined with an existing LEARNINGS-foo/
 # directory would create a file outside LEARNINGS_DIR before the
@@ -707,8 +707,8 @@ def main() -> int:
         return 1
     requested_project_root, topic, section, entry = parsed
 
-    # Codex round-23 [P2]: reject unsafe topic slugs BEFORE any path
-    # construction or O_CREAT open. With F8's auto-create-on-INDEX-mode,
+    # Reject unsafe topic slugs BEFORE any path
+    # construction or O_CREAT open. With auto-create-on-INDEX-mode,
     # an unsafe slug like "foo/../../outside" combined with an existing
     # LEARNINGS-foo/ directory would let the OS resolve the target path
     # past LEARNINGS_DIR — creating a stray empty file outside the

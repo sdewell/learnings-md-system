@@ -257,7 +257,7 @@ def _is_tracked_and_clean(cwd: Path, relpath: str) -> bool:
     would mis-read an ignored `.gitattributes` as clean — and the backfill would
     then rewrite the user's ignored file and fail to stage it (`git add` refuses
     an ignored path). `git ls-files` lists only tracked paths, so empty output
-    means not tracked. (codex PR #35 round 7.)"""
+    means not tracked."""
     try:
         ls = _git(cwd, "ls-files", "--", relpath)
         if ls.returncode != 0 or ls.stdout.strip() == "":
@@ -721,7 +721,7 @@ def _remote_url(cwd: Path, remote: str = "origin", *, push: bool = False) -> str
     Scope: a remote with MULTIPLE push urls (git pushes to ALL of them) is a
     deliberate multi-mirror setup that can't arise in this single-user threat
     model, so only the first effective push url is validated — `--push` without
-    `--all`. (Codex PR #35 round 4; document-and-declined, not in scope.)"""
+    `--all`. Documented, not handled."""
     args = ["remote", "get-url"]
     if push:
         args.append("--push")
@@ -795,8 +795,7 @@ def _ahead_has_snapshot(cwd: Path, branch: str) -> bool | None:
     snapshot (subject == COMMIT_MESSAGE). Used wherever the sync could not ship
     the ahead range, to tell a stranded-LEARNINGS case (a snapshot is present →
     notify the user) from ordinary code-only divergence (no snapshot → no
-    LEARNINGS notice, which would mislead). None on git error. (codex PR #35
-    round 7; extended to feature branches in PR #42.)"""
+    LEARNINGS notice, which would mislead). None on git error."""
     r = _git(
         cwd,
         "log",

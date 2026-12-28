@@ -154,13 +154,13 @@ SNIPPET_CONTEXT_LINES = 0  # 0 = matched line only; bump if we want context
 def _is_safe_learnings_file(path: Path, cwd: Path) -> bool:
     """Reject symlinks, hardlinks, and any path that resolves outside cwd.
 
-    Codex iteration-5 finding (high, security): a malicious or
+    Security (symlinks): a malicious or
     compromised repo can drop `LEARNINGS-secrets.md -> ~/.ssh/config`
     or similar. The CLI then reads symlink targets via Path.read_text()
     and prints matching lines into the agent's transcript — an
     exfiltration vector.
 
-    Codex iteration-7 finding (high, security): hardlinks share the
+    Security (hardlinks): hardlinks share the
     inode but appear as regular files (`is_symlink()` returns False).
     A LEARNINGS-X.md hardlinked to ~/.ssh/id_rsa would bypass the
     symlink check; reading the file reads the linked inode contents.
@@ -195,7 +195,7 @@ def _find_header_ref_count(content: str) -> re.Match[str] | None:
     """Match the metadata ref-count marker, but only in the file's HEAD
     region (above any `## ` section heading). Bullets in the body that
     document the marker syntax must NOT be treated as the metadata
-    header (Codex iter-26 Phase 2). The marker is always inserted right
+    header. The marker is always inserted right
     after the H1, before any sections."""
     return STATE.find_header_ref_count(content)
 
@@ -204,8 +204,7 @@ def _find_header_ref_count(content: str) -> re.Match[str] | None:
 # this derivation — the same project-scoped lock all writers (orchestrator,
 # write helper, ref-count bumper) serialize on. Without this, the
 # atomic-replace ref-count path would orphan the inode that
-# learnings-write.sh's flock is waiting on, losing concurrent writes
-# (Codex iter-3 Phase 2).
+# learnings-write.sh's flock is waiting on, losing concurrent writes.
 def _project_lock_path(cwd: Path) -> Path:
     return STATE.structural_lock_path(cwd)
 
@@ -318,8 +317,8 @@ def _bump_ref_counts(location, paths: list[Path]) -> dict[Path, str]:
 def _atomic_replace(target: Path, new_content: str) -> None:
     """Write `new_content` to a temp in target's dir, fsync, atomic-rename.
 
-    Preserves the target's mode/uid/gid before the swap (Codex iter-2
-    Phase 2 finding): mkstemp's default 0600 would otherwise silently
+    Preserves the target's mode/uid/gid before the swap:
+    mkstemp's default 0600 would otherwise silently
     downgrade a 0644 LEARNINGS file on the first ref-count bump.
 
     Crash-safe: at no point is the target file truncated-but-not-yet-rewritten.
@@ -334,9 +333,8 @@ def _atomic_replace(target: Path, new_content: str) -> None:
             tf.flush()
             os.fsync(tf.fileno())
         # Copy mode AND owner/group from original BEFORE rename
-        # (Codex iter-31 Phase 2: docstring claimed both but only
-        # chmod was called — every search bump on a group-owned /
-        # ACL-managed LEARNINGS file would silently strip the
+        # (Both must be copied, not only chmod: every search bump on a
+        # group-owned / ACL-managed LEARNINGS file would silently strip the
         # group/ACL metadata that backup/sync/security policy
         # depends on). Best-effort — chown to the SAME (uid, gid)
         # the user already owns succeeds without root; cross-user
@@ -415,8 +413,8 @@ def _apply_ref_bump(content: str) -> str:
 def _read_ref_count(path: Path) -> int | None:
     """Return the ref-count if present in the file, else None.
 
-    Codex iter-32 (Phase 2): use _safe_read_text — fd-bound safety
-    closes the same TOCTOU window iter-23 closed for search. Without
+    Use _safe_read_text — fd-bound safety
+    closes the same TOCTOU window that search closes. Without
     it, status's read of vetted paths (after _learnings_files filter)
     could be racing a swapped symlink/hardlink/FIFO and inspect the
     target's contents.
@@ -425,7 +423,7 @@ def _read_ref_count(path: Path) -> int | None:
     if body is None:
         return None
     head = body[:1024]
-    # Codex iter-26 (Phase 2): use the HEAD-aware finder so a bullet
+    # Use the HEAD-aware finder so a bullet
     # documenting the marker syntax doesn't get reported as the count.
     m = _find_header_ref_count(head)
     if m is None:
@@ -534,15 +532,28 @@ def _read_ref_count_text(body: str) -> int | None:
         return None
 
 
+def _line_matches(line: str, query: str) -> bool:
+    """True when the line holds every whitespace-separated query word.
+
+    Case-insensitive, any order, each word a substring. An exact-phrase
+    match is a subset of this. A query with no words falls back to the
+    historical literal substring test, so an empty query matches every line.
+    """
+    lowered = line.lower()
+    words = query.lower().split()
+    if not words:
+        return query.lower() in lowered
+    return all(word in lowered for word in words)
+
+
 def _search_text(body: str, query: str) -> list[tuple[int, str]]:
     # Split on "\n" only, NOT splitlines(): splitlines() would treat a
     # \r-terminated line in a CRLF file as its own line, shifting line
     # numbers relative to every other line-oriented reader of this file.
-    needle = query.lower()
     return [
         (line_number, line)
         for line_number, line in enumerate(body.split("\n"), start=1)
-        if needle in line.lower()
+        if _line_matches(line, query)
     ]
 
 
@@ -564,14 +575,14 @@ def _relocate_initial_hits(
     return relocated
 
 
-# --- Phase 3: global pool plumbing --------------------------------
+# --- Global pool plumbing -----------------------------------------
 
 
 def _default_pool_dir() -> Path:
     return STATE.state_paths().child("portable")
 
 
-# Codex Phase 3 round-2 [high]: pool symlink target validation. Without
+# Pool symlink target validation. Without
 # these, a tampered symlink at ~/.claude/learnings/portable/foo-PORTABLE-LEARNINGS.md
 # can point at any absolute file (private notes, /etc/passwd, multi-MB
 # log) and `learn search --scope global` would read+grep it. The pool
@@ -580,7 +591,7 @@ def _default_pool_dir() -> Path:
 # satisfy.
 _POOL_PORTABLE_SUFFIX = "-PORTABLE-LEARNINGS.md"
 _POOL_MAX_BYTES = 1 << 20  # 1 MiB cap; portable files top out at ~30 KB
-# Codex Phase 3 round-21 [high]: pool ownership proof. Distill writes
+# Pool ownership proof. Distill writes
 # every portable with `<!-- distilled-from: <hash> -->`; absence of
 # the marker means the pool target is foreign (user-writable pool
 # dir + tampered/legitimate non-distill file). Pool entries without
@@ -624,7 +635,7 @@ def _pool_files(pool_dir: Path | None = None) -> list[Path]:
     """Return resolved targets of every `*-PORTABLE-LEARNINGS.md` symlink
     in the central pool. Skips entries that fail tamper checks.
 
-    Validations (Codex Phase 3 round-2 [high]):
+    Validations:
       1. Entry is a symlink with an absolute target.
       2. Target exists on disk (not dangling).
       3. Target basename equals the symlink basename
@@ -683,7 +694,7 @@ def _pool_files(pool_dir: Path | None = None) -> list[Path]:
             continue  # hardlinked outside its directory — refuse
         if tst.st_size > _POOL_MAX_BYTES:
             continue  # blow-up protection
-        # Codex Phase 3 round-21 [high]: ownership proof. Pool entries
+        # Ownership proof. Pool entries
         # without a `distilled-from` marker are foreign content that
         # happens to live at a matching name. Surfacing them as
         # trusted global learning would let anyone with write access
@@ -695,7 +706,7 @@ def _pool_files(pool_dir: Path | None = None) -> list[Path]:
             continue
         if not _POOL_DISTILLED_FROM_RE.search(target_text):
             continue
-        # Codex Phase 3 round-6 [high]: do NOT call .resolve() here.
+        # Do NOT call .resolve() here.
         # Resolve is a second path traversal after lstat-validation —
         # if the target gets swapped to a symlink in the window
         # between, resolve() follows it and the eventual read opens
@@ -706,7 +717,7 @@ def _pool_files(pool_dir: Path | None = None) -> list[Path]:
     return out
 
 
-# F2 v1: tag parsing for `learn metrics`. Tag format from
+# Tag parsing for `learn metrics`. Tag format from
 # learnings-write.sh: `<!-- @<session-id> <YYYY-MM-DDTHH:MMZ> -->`.
 # Tolerant: returns the raw timestamp string on success, None otherwise.
 _SESSION_TAG_PARSE_RE = re.compile(
@@ -791,7 +802,7 @@ def _safe_read_text(path: Path, max_bytes: int | None = None) -> str | None:
     file for a symlink/hardlink/FIFO between preflight and read
     would leak the target's contents into search output.
 
-    Codex Phase 3 round-4 [high]: `max_bytes` parameter binds the
+    The `max_bytes` parameter binds the
     size cap to the SAME fd we read from. Pool readers (`_pool_files`
     preflight, `cmd_search` for `--scope global|all`) MUST pass
     `_POOL_MAX_BYTES` — without an fd-bound cap, a target validated
@@ -817,7 +828,7 @@ def _safe_read_text(path: Path, max_bytes: int | None = None) -> str | None:
             return None
         try:
             if max_bytes is not None:
-                # Codex Phase 3 round-14 [medium]: enforce the cap in
+                # Enforce the cap in
                 # BYTES, not characters. Text-mode `f.read(N)` returns
                 # N chars, which can be up to 4N bytes for UTF-8
                 # multibyte content. If the file grew between fstat
@@ -847,15 +858,14 @@ def _search_file(
 
     `max_bytes` is forwarded to `_safe_read_text`. Pool callers MUST
     pass `_POOL_MAX_BYTES` so a post-validation grow / swap can't
-    bypass the pool's size invariant (Codex Phase 3 round-4 [high]).
+    bypass the pool's size invariant.
     """
-    needle = query.lower()
     hits: list[tuple[int, str]] = []
     body = _safe_read_text(path, max_bytes=max_bytes)
     if body is None:
         return hits
     for i, line in enumerate(body.splitlines(), start=1):
-        if needle in line.lower():
+        if _line_matches(line, query):
             hits.append((i, line))
     return hits
 
@@ -927,11 +937,11 @@ def cmd_search(args: argparse.Namespace) -> int:
         print(f"No learnings files found in {qualifier} scope.")
         return 1 if partial else 0
 
-    # Codex Phase 3 round-4 [high]: pool reads use the fd-bound size
+    # Pool reads use the fd-bound size
     # cap so a post-_pool_files-validation grow can't bypass the pool
     # invariant. Project-local files keep the legacy uncapped read
     # (project owner is the user; cap is a pool-trust-boundary measure).
-    # Codex Phase 3 round-6 [high]: identify pool entries by direct
+    # Identify pool entries by direct
     # string membership instead of comparing .resolve() outputs —
     # resolve() is itself a TOCTOU traversal we just removed from
     # _pool_files. Path equality is string-based, and `f` here IS one
@@ -957,7 +967,7 @@ def cmd_search(args: argparse.Namespace) -> int:
         print(f"No matches for {args.query!r}{qualifier}.")
         return 1 if partial else 0
 
-    # Phase 3: only bump ref-counts on PROJECT-LOCAL files. Global pool
+    # Only bump ref-counts on PROJECT-LOCAL files. Global pool
     # entries are read-only mirrors (symlinks to other projects'
     # source-of-truth); silently mutating someone else's file via the
     # symlink would surprise the user. The ref-count is also a project-
@@ -994,15 +1004,24 @@ def cmd_search(args: argparse.Namespace) -> int:
             return path.parent.name
         return name
 
-    # Rank by descending match count; secondary sort by label for stability
-    # (identical to filename everywhere except neutral pool hits).
-    rescanned.sort(key=lambda item: (-len(item[2]), _result_label(item)))
+    # Rank by descending exact-phrase line count, then descending match
+    # count; last sort by label for stability (identical to filename
+    # everywhere except neutral pool hits). For a one-word query the phrase
+    # count equals the match count, so that ranking is unchanged. The phrase
+    # is the query words joined by single spaces, the same words
+    # _line_matches uses, so padding in the query cannot change the rank.
+    phrase = " ".join(args.query.lower().split()) or args.query.lower()
+
+    def _phrase_hits(item: tuple[Path, str, list[tuple[int, str]], bool]) -> int:
+        return sum(1 for _lineno, text in item[2] if phrase in text.lower())
+
+    rescanned.sort(key=lambda item: (-_phrase_hits(item), -len(item[2]), _result_label(item)))
 
     for path, _name, hits, is_project in rescanned:
         scope_tag = ""
         if scope == "all":
-            # Codex Phase 3 round-7 [high]: direct membership, NOT
-            # f.resolve(). Same TOCTOU class as round-6 — resolve()
+            # Direct membership, NOT f.resolve(). Same TOCTOU class as the
+            # membership check above — resolve()
             # after a safe-read can crash (loop) or follow an unintended
             # path. The membership sets were built at scope-selection
             # time; classify by the original Path object.
@@ -1843,7 +1862,7 @@ def cmd_state(args: argparse.Namespace) -> int:
 
 
 def cmd_metrics(args: argparse.Namespace) -> int:
-    """F2 v1: passive observation of corpus health.
+    """Passive observation of corpus health.
 
     Pure read; no Sonnet calls, no new state. Surfaces:
     - per-file: entries, sections, ref-count, oldest/newest tagged date
@@ -2000,14 +2019,14 @@ def cmd_stats(args: argparse.Namespace) -> int:
     return 0
 
 
-# --- F4-B v1: cleanup ---------------------------------------------
+# --- Cleanup ------------------------------------------------------
 
 # Allowlist of file extensions we own in the transcript dir. Enforced
 # strictly — anything not here (jsonl, subagent dirs, auto-memory dir,
 # etc.) is left alone. NOTE: `.cache.json` and `.turnstate.json` ARE
 # owned — see the Task 7 block below (`_CLEANUP_OWNED_EXTS`) for the
 # current list; don't infer ownership from this sentence.
-# Codex F4-B round-1: .review-lock and .validation-lock are EXCLUDED.
+# .review-lock and .validation-lock are EXCLUDED.
 # They are flock targets used to serialize concurrent writers across
 # sessions and auto-split. Even with the session-keyed jsonl-fresh
 # protection, deleting a lock has a TOCTOU window — a process can
@@ -2017,9 +2036,9 @@ def cmd_stats(args: argparse.Namespace) -> int:
 # state. v1 leaves them in place (0-byte files; aging benefit is
 # directory clutter, not worth the data-loss risk).
 #
-# .prune-report is EXCLUDED (Codex F4-B round-5 reasoning): its writer
-# publishes via os.replace(), so even with the round-3 (mtime/inode)
-# and round-4 (companion jsonl) revalidation, a microsecond race exists
+# .prune-report is EXCLUDED: its writer
+# publishes via os.replace(), so even with the (mtime/inode)
+# and companion-jsonl revalidation, a microsecond race exists
 # between the final lstat and os.unlink — os.replace can land in that
 # window and we'd unlink the fresh report.
 # .validation-report and .consolidation-report were excluded for the
@@ -2152,7 +2171,7 @@ def _cleanup_plan(transcript_dir: Path, days: int) -> list[dict]:
                 # Could be operator scratch; safer to skip.
                 continue
             sid = m.group(1)
-            # Codex F4-B round-6 [medium]: real markers are EXACTLY
+            # Real markers are EXACTLY
             # `<uuid><ext>`. `name.endswith(ext)` would accept noise
             # like `<uuid>.notes.last-review` (operator scratch with
             # an owned-looking suffix). Require the exact shape.
@@ -2167,10 +2186,10 @@ def _cleanup_plan(transcript_dir: Path, days: int) -> list[dict]:
             )
         else:
             reason = "topic-keyed, mtime-based"
-        # Codex F4-B round-3: capture (dev, inode, mtime) so the
+        # Capture (dev, inode, mtime) so the
         # apply path can detect refresh / replacement between plan
         # and unlink.
-        # Codex F4-B round-4: also carry sid + transcript dir so apply
+        # Also carry sid + transcript dir so apply
         # can re-check jsonl freshness per session-keyed entry.
         # ctime: dev/inode alone assumes unlink+recreate always gets a
         # fresh inode — true on APFS but not guaranteed (some Linux
@@ -2208,10 +2227,10 @@ def _apply_cleanup(plan: list[dict], days: int) -> tuple[int, int]:
     - mtime moved forward past the cutoff (refreshed by a hook).
     - For session-keyed entries: the companion `<sid>.jsonl` now
       exists with mtime newer than cutoff (session became resumable).
-    Codex F4-B round-3 + round-4: closes the obvious TOCTOU windows
+    These checks close the obvious TOCTOU windows
     between `_cleanup_plan` and the actual unlink.
 
-    Residual race (accepted in v1, Codex F4-B round-6 [high]): there
+    Residual race (accepted in v1): there
     is still a microsecond window between the final lstat checks
     and `os.unlink` during which a stale session could resume and
     a hook could recreate one of its markers. The window is two
@@ -2246,7 +2265,7 @@ def _apply_cleanup(plan: list[dict], days: int) -> tuple[int, int]:
         if st.st_mtime >= cutoff:
             skipped += 1
             continue
-        # Codex F4-B round-4: per-entry jsonl freshness recheck for
+        # Per-entry jsonl freshness recheck for
         # session-keyed markers. A session that became resumable
         # AFTER the plan (jsonl created or refreshed) must protect
         # its still-stale markers.
@@ -2275,7 +2294,7 @@ def _apply_cleanup(plan: list[dict], days: int) -> tuple[int, int]:
 
 
 def cmd_cleanup(args: argparse.Namespace) -> int:
-    """F4-B v1: delete stale transient artifacts (markers, locks,
+    """Delete stale transient artifacts (markers, locks,
     consolidation reports) older than `--days`.
 
     Dry-run by default. `--apply` executes; without a TTY, also requires
@@ -2283,7 +2302,7 @@ def cmd_cleanup(args: argparse.Namespace) -> int:
     eligible; session-keyed files are protected while their jsonl is
     still fresh (resumable session).
     """
-    # Codex F4-B round-2: reject non-positive --days. With days <= 0
+    # Reject non-positive --days. With days <= 0
     # the cutoff collapses to now (or the future), defeating the
     # jsonl-freshness guard — active markers and their fresh jsonls
     # all look stale.
@@ -2451,7 +2470,7 @@ def cmd_corpus(args: argparse.Namespace) -> int:
             return 2
         try:
             # The activity lock spans state_paths re-resolution, the identity
-            # publish, AND the baseline write (council review): publishing
+            # publish, AND the baseline write: publishing
             # `projects/<key>/` outside the lock lets a concurrent
             # `state apply` transition generations between the publish and
             # the write, leaving the baseline in a generation whose catalog
@@ -2473,7 +2492,7 @@ def cmd_corpus(args: argparse.Namespace) -> int:
             print(f"  {name}  {record['files'][name]}")
         return 0
     # drift: read-only, no activity lock. The key resolution sits INSIDE the
-    # try (council fix-round 3): resolve_or_derive_key scans every published
+    # try: resolve_or_derive_key scans every published
     # project record, so a corrupt catalog entry raises
     # IdentityResolutionError — the same failure the baseline branch already
     # maps to rc 1.
@@ -2994,7 +3013,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_metrics = sub.add_parser(
         "metrics",
-        help="F2 v1: corpus health summary (entries, ref-counts)",
+        help="corpus health summary (entries, ref-counts)",
     )
     p_metrics.add_argument(
         "--cwd",
@@ -3157,7 +3176,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_corpus = sub.add_parser(
         "corpus",
-        help="Part 7A: per-file corpus baseline + drift (decisions 10-12)",
+        help="per-file corpus baseline + drift (decisions 10-12)",
     )
     corpus_actions = p_corpus.add_subparsers(dest="action", required=True)
     for action, help_text in (
@@ -3301,7 +3320,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_cleanup = sub.add_parser(
         "cleanup",
-        help="F4-B: delete stale transient artifacts (markers, locks, "
+        help="delete stale transient artifacts (markers, locks, "
         "consolidation reports) older than --days. Dry-run by default.",
     )
     p_cleanup.add_argument(
